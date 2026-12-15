@@ -130,7 +130,7 @@ function buildPair(
   altName: string,
   altHex: string
 ): ColorVariant[] {
-  const v = '?v=hd5';
+  const v = '?v=hd6';
   return [
     {
       name: primaryName,

@@ -130,14 +130,14 @@ export const CatalogModal: React.FC<CatalogModalProps> = ({
                   }`}
                 >
                   <div
-                    className={`relative w-full aspect-[3/4] mb-3 rounded-lg overflow-hidden flex items-center justify-center p-2 ${
+                    className={`relative w-full aspect-[3/4] mb-3 rounded-lg overflow-hidden flex items-center justify-center p-3 ${
                       darkMode ? 'bg-[#2A2D35]' : 'bg-[#F8F8F6]'
                     }`}
                   >
                     <img
                       src={item.previewFront}
                       alt={item.name}
-                      className="w-full h-full object-contain group-hover:scale-105 transition duration-300"
+                      className="max-w-full max-h-full object-contain group-hover:scale-105 transition duration-300"
                     />
                   </div>
                   <div className="flex items-start justify-between gap-2">
