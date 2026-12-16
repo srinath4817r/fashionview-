@@ -262,8 +262,13 @@ export function App() {
         <button
           type="button"
           onClick={() => handleSessionChange('home')}
-          className="flex items-center gap-2 text-left cursor-pointer shrink-0"
+          className="flex items-center gap-2.5 text-left cursor-pointer shrink-0 group"
         >
+          <img
+            src="/logo-mark.svg"
+            alt="FashionView monogram mark"
+            className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg shadow-sm ring-1 ring-black/10 group-hover:scale-105 transition-transform"
+          />
           <span className="font-serif italic text-xl sm:text-2xl tracking-[-0.02em]">
             FashionView
           </span>

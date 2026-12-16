@@ -26,7 +26,7 @@
   ],
   "rewrites": [
     {
-      "source": "/((?!garments/|assets/|favicon\\.svg|icons\\.svg).*)",
+      "source": "/((?!garments/|assets/|.*\\.(?:svg|png|webp|webmanifest|ico|txt)$).*)",
       "destination": "/index.html"
     }
   ]

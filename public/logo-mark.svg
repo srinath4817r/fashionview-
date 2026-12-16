@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" fill="none">
+  <defs>
+    <linearGradient id="fvBrass" x1="20" y1="12" x2="108" y2="68" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E7C27D" />
+      <stop offset="100%" stop-color="#9A6B2F" />
+    </linearGradient>
+  </defs>
+  <rect x="6" y="6" width="116" height="116" rx="28" fill="#111113" stroke="url(#fvBrass)" stroke-opacity="0.35" stroke-width="2" />
+  <circle cx="64" cy="22" r="3" fill="#DC2626" />
+  <path d="M64 22 C64 17, 70 16, 71 20 C72 24, 67 27, 64 29 L64 38" stroke="url(#fvBrass)" stroke-width="3.5" stroke-linecap="round" />
+  <path d="M24 62 C37 52, 53 40, 64 38 C75 40, 91 52, 104 62" stroke="url(#fvBrass)" stroke-width="4.5" stroke-linecap="round" />
+  <g fill="#F6F4EF">
+    <path d="M36 69 H61 L59 74 H45 V84 H56 L55 89 H45 V103 H38 V72 Z" />
+    <path d="M64 69 H72 L79 92 L87 69 H94 L82 103 H76 Z" />
+  </g>
+</svg>
