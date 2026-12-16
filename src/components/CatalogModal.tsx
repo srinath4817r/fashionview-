@@ -2,6 +2,9 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, ArrowUpRight, Sparkles } from 'lucide-react';
 import { GARMENTS, type GarmentItem, type SessionKey } from '../data/collections';
+import { formatINR } from '../utils/currency';
+
+type CatalogFilter = 'all' | 'women' | 'men' | 'kids' | 'kids-girls' | 'kids-boys';
 
 interface CatalogModalProps {
   open: boolean;
@@ -18,23 +21,32 @@ export const CatalogModal: React.FC<CatalogModalProps> = ({
   onClose,
   onSelectOnRail,
 }) => {
-  const [filterSession, setFilterSession] = useState<'all' | SessionKey>(initialSession);
+  const toFilter = (s: SessionKey | 'all'): CatalogFilter =>
+    s === 'home' ? 'all' : s;
+
+  const [filterSession, setFilterSession] = useState<CatalogFilter>(toFilter(initialSession));
 
   useEffect(() => {
     if (open) {
-      setFilterSession(initialSession);
+      setFilterSession(toFilter(initialSession));
     }
   }, [open, initialSession]);
 
   const filtered = useMemo(() => {
     if (filterSession === 'all') return GARMENTS;
+    if (filterSession === 'kids-girls' || filterSession === 'kids-boys') {
+      return GARMENTS.filter((g) => g.categoryKey === filterSession);
+    }
     return GARMENTS.filter((g) => g.session === filterSession);
   }, [filterSession]);
 
-  const sessionTabs: { key: 'all' | SessionKey; label: string }[] = [
+  const sessionTabs: { key: CatalogFilter; label: string }[] = [
     { key: 'all', label: `All (${GARMENTS.length})` },
     { key: 'women', label: `Women (${GARMENTS.filter((g) => g.session === 'women').length})` },
     { key: 'men', label: `Men (${GARMENTS.filter((g) => g.session === 'men').length})` },
+    { key: 'kids', label: `All Kids (${GARMENTS.filter((g) => g.session === 'kids').length})` },
+    { key: 'kids-girls', label: `Girls (${GARMENTS.filter((g) => g.categoryKey === 'kids-girls').length})` },
+    { key: 'kids-boys', label: `Boys (${GARMENTS.filter((g) => g.categoryKey === 'kids-boys').length})` },
   ];
 
   return (
@@ -145,7 +157,7 @@ export const CatalogModal: React.FC<CatalogModalProps> = ({
                       <p className="text-xs font-medium leading-snug">{item.name}</p>
                       <p className="text-[11px] text-neutral-400 mt-0.5">{item.category}</p>
                     </div>
-                    <span className="text-xs font-medium">${item.price}</span>
+                    <span className="text-xs font-medium shrink-0">{formatINR(item.price)}</span>
                   </div>
                   <div
                     className={`mt-2.5 pt-2 border-t flex items-center justify-between text-[11px] transition ${

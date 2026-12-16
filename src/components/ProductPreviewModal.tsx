@@ -4,6 +4,7 @@ import { X, ShoppingBag, RotateCcw, RotateCw } from 'lucide-react';
 import type { GarmentItem } from '../data/collections';
 import type { GarmentAngle } from './ClothingRail';
 import { ColorFillGarment } from './ColorFillGarment';
+import { formatINR } from '../utils/currency';
 
 interface ProductPreviewModalProps {
   item: GarmentItem | null;
@@ -36,6 +37,7 @@ const SIZE_SCALE_MAP: Record<string, number> = {
   M: 1.03,
   L: 1.07,
   XL: 1.11,
+  XXL: 1.15,
 };
 
 const ANGLE_ORDER: GarmentAngle[] = ['front', 'side', 'back'];
@@ -275,11 +277,11 @@ export const ProductPreviewModal: React.FC<ProductPreviewModalProps> = ({
 
               <div className="mt-1 flex items-baseline gap-2.5">
                 <span className="text-base sm:text-lg font-normal">
-                  ${item.price.toFixed(2)}
+                  {formatINR(item.price, true)}
                 </span>
                 {item.originalPrice && (
                   <span className="text-sm text-neutral-400 line-through">
-                    ${item.originalPrice.toFixed(2)}
+                    {formatINR(item.originalPrice, true)}
                   </span>
                 )}
               </div>

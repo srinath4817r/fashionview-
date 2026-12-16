@@ -14,6 +14,7 @@ interface ClothingRailProps {
   spotlightAngle: GarmentAngle;
   darkMode: boolean;
   spotlightDirection: SpotlightDirection;
+  showHomeBadges?: boolean;
   onHoverChange: (id: string | null) => void;
   onSpotlightToggle: (id: string) => void;
   onClearSpotlight: () => void;
@@ -88,6 +89,7 @@ interface RailGarmentSlotProps {
   darkMode: boolean;
   spotlightDirection: SpotlightDirection;
   curveY: number;
+  showHomeBadge?: boolean;
   onMouseEnter: () => void;
   onMouseLeave: () => void;
   onClick: (e: React.MouseEvent) => void;
@@ -111,6 +113,7 @@ const RailGarmentSlot: React.FC<RailGarmentSlotProps> = ({
   darkMode,
   spotlightDirection,
   curveY,
+  showHomeBadge = false,
   onMouseEnter,
   onMouseLeave,
   onClick,
@@ -181,7 +184,7 @@ const RailGarmentSlot: React.FC<RailGarmentSlotProps> = ({
       }`}
       role="button"
       tabIndex={0}
-      aria-label={`${item.name} — $${item.price}. Scroll to browse, click to preview 360°`}
+      aria-label={`${item.name} — ₹${item.price}. Scroll to browse, click to preview 360°`}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
@@ -289,6 +292,19 @@ const RailGarmentSlot: React.FC<RailGarmentSlotProps> = ({
             style={{ transformOrigin: '50% 0px', backfaceVisibility: 'hidden' }}
             className="absolute inset-0 w-full h-full object-contain object-top pointer-events-none"
           />
+
+          {/* Boutique Hang-Tag Badges on Home Rail ONLY (Limited / Few Left / Lowest / Offer) */}
+          {showHomeBadge && item.homeBadge && (
+            <div
+              className={`pointer-events-none absolute top-[18%] left-1/2 -translate-x-1/2 z-40 px-2 py-[3px] rounded-[4px] shadow-md text-[8px] sm:text-[9px] font-bold uppercase tracking-[0.12em] whitespace-nowrap border -rotate-3 ${
+                item.homeBadge.tone === 'offer' || item.homeBadge.tone === 'lowest'
+                  ? 'bg-gradient-to-r from-[#991B1B] to-[#DC2626] text-white border-red-200/40'
+                  : 'bg-[#111111]/92 text-amber-200 border-amber-200/35'
+              }`}
+            >
+              {item.homeBadge.text}
+            </div>
+          )}
         </motion.div>
       </motion.div>
     </motion.div>
@@ -304,6 +320,7 @@ export const ClothingRail: React.FC<ClothingRailProps> = ({
   spotlightAngle,
   darkMode,
   spotlightDirection,
+  showHomeBadges = false,
   onHoverChange,
   onSpotlightToggle,
   onClearSpotlight,
@@ -703,6 +720,7 @@ export const ClothingRail: React.FC<ClothingRailProps> = ({
               darkMode={darkMode}
               spotlightDirection={spotlightDirection}
               curveY={curveOffsets[uid] ?? (isMobile ? 20 : 12)}
+              showHomeBadge={showHomeBadges}
               onMouseEnter={() => {
                 setHoveredUid(uid);
                 onHoverChange(item.id);

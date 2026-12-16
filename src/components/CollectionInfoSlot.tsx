@@ -2,6 +2,7 @@ import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowUpRight } from 'lucide-react';
 import type { CollectionMeta, GarmentItem } from '../data/collections';
+import { formatINR } from '../utils/currency';
 
 interface CollectionInfoSlotProps {
   collection: CollectionMeta;
@@ -31,6 +32,17 @@ export const CollectionInfoSlot: React.FC<CollectionInfoSlotProps> = ({
             className="flex flex-col items-center gap-2.5"
           >
             <div className="flex flex-wrap items-baseline justify-center gap-x-2.5">
+              {activeItem.homeBadge && (
+                <span
+                  className={`px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-[0.12em] ${
+                    activeItem.homeBadge.tone === 'offer' || activeItem.homeBadge.tone === 'lowest'
+                      ? 'bg-red-600 text-white'
+                      : 'bg-amber-500/20 text-amber-500 border border-amber-500/30'
+                  }`}
+                >
+                  {activeItem.homeBadge.text}
+                </span>
+              )}
               <h2
                 className={`text-lg sm:text-xl font-medium tracking-[-0.01em] ${
                   darkMode ? 'text-zinc-100' : 'text-[#111111]'
@@ -39,12 +51,17 @@ export const CollectionInfoSlot: React.FC<CollectionInfoSlotProps> = ({
                 {activeItem.name}
               </h2>
               <span
-                className={`text-sm sm:text-base font-normal ${
-                  darkMode ? 'text-zinc-300' : 'text-neutral-600'
+                className={`text-sm sm:text-base font-semibold ${
+                  darkMode ? 'text-zinc-200' : 'text-[#111111]'
                 }`}
               >
-                ${activeItem.price}
+                {formatINR(activeItem.price)}
               </span>
+              {activeItem.originalPrice && (
+                <span className="text-xs text-neutral-400 line-through">
+                  {formatINR(activeItem.originalPrice)}
+                </span>
+              )}
             </div>
             <p
               className={`text-xs tracking-wide ${

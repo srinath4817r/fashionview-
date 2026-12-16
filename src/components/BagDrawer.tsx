@@ -1,7 +1,8 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Trash2, ShoppingBag } from 'lucide-react';
+import { ShoppingBag, Trash2, X, MapPin } from 'lucide-react';
 import type { GarmentItem } from '../data/collections';
+import { formatINR } from '../utils/currency';
 
 export interface BagLine {
   item: GarmentItem;
@@ -18,6 +19,7 @@ interface BagDrawerProps {
   onClose: () => void;
   onRemove: (id: string, size: string, colorName: string) => void;
   onClear: () => void;
+  onProceedToCheckout: () => void;
 }
 
 export const BagDrawer: React.FC<BagDrawerProps> = ({
@@ -27,6 +29,7 @@ export const BagDrawer: React.FC<BagDrawerProps> = ({
   onClose,
   onRemove,
   onClear,
+  onProceedToCheckout,
 }) => {
   const subtotal = lines.reduce((sum, l) => sum + l.item.price * l.qty, 0);
 
@@ -107,7 +110,7 @@ export const BagDrawer: React.FC<BagDrawerProps> = ({
                         {line.colorName} · Size {line.size} · Qty {line.qty}
                       </p>
                       <p className="text-xs font-medium mt-1">
-                        ${line.item.price * line.qty}
+                        {formatINR(line.item.price * line.qty)}
                       </p>
                     </div>
                     <button
@@ -130,23 +133,40 @@ export const BagDrawer: React.FC<BagDrawerProps> = ({
                 }`}
               >
                 <div className="flex items-center justify-between text-sm">
-                  <span className="text-neutral-400">Subtotal</span>
-                  <span className="font-semibold">${subtotal}</span>
+                  <span className="text-neutral-400">Subtotal (excl. GST & Delivery)</span>
+                  <span className="font-semibold">{formatINR(subtotal)}</span>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    onClear();
-                    onClose();
-                  }}
-                  className={`w-full py-2.5 rounded-full text-sm font-medium transition cursor-pointer ${
-                    darkMode
-                      ? 'bg-white text-[#111111] hover:bg-zinc-200'
-                      : 'bg-[#111111] text-[#F5F5F3] hover:bg-neutral-800'
-                  }`}
-                >
-                  Checkout Lookbook Order
-                </button>
+                <p className="text-[11px] text-neutral-400 flex items-center gap-1.5">
+                  <MapPin className="w-3 h-3 text-red-500" />
+                  <span>GST, delivery fee & GPS map pin calculated in checkout</span>
+                </p>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => onClear()}
+                    className={`px-4 py-2.5 rounded-full border text-xs font-medium transition cursor-pointer ${
+                      darkMode
+                        ? 'border-white/15 hover:bg-zinc-800 text-zinc-300'
+                        : 'border-black/12 hover:bg-neutral-100 text-neutral-600'
+                    }`}
+                  >
+                    Clear
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      onProceedToCheckout();
+                    }}
+                    className={`flex-1 py-2.5 rounded-full text-sm font-medium transition cursor-pointer ${
+                      darkMode
+                        ? 'bg-white text-[#111111] hover:bg-zinc-200'
+                        : 'bg-[#111111] text-[#F5F5F3] hover:bg-neutral-800'
+                    }`}
+                  >
+                    Proceed to Checkout
+                  </button>
+                </div>
               </div>
             )}
           </motion.aside>

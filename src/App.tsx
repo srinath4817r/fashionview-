@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ShoppingBag, Menu, X, Sun, Moon, ArrowDown, ArrowUp } from 'lucide-react';
+import { ShoppingBag, Menu, X, Sun, Moon, ArrowDown, ArrowUp, User as UserIcon, LogOut } from 'lucide-react';
 import {
   COLLECTIONS,
   GARMENTS,
@@ -14,6 +14,8 @@ import { CollectionInfoSlot } from './components/CollectionInfoSlot';
 import { CatalogModal } from './components/CatalogModal';
 import { BagDrawer, type BagLine } from './components/BagDrawer';
 import { ProductPreviewModal } from './components/ProductPreviewModal';
+import { AuthModal, type AuthUser } from './components/AuthModal';
+import { CheckoutModal } from './components/CheckoutModal';
 
 interface FlyingGarment {
   id: string;
@@ -27,22 +29,38 @@ interface FlyingGarment {
 }
 
 const DEFAULT_GROUP_BY_SESSION: Record<SessionKey, GroupKey> = {
+  home: 'home-mix',
   women: 'women-all',
   men: 'men-all',
+  kids: 'kids-all',
 };
 
+const AUTH_STORAGE_KEY = 'fv_auth_user_v1';
+
 export function App() {
-  const [activeSession, setActiveSession] = useState<SessionKey | 'all'>('women');
-  const [activeGroup, setActiveGroup] = useState<GroupKey>('women-all');
+  const [activeSession, setActiveSession] = useState<SessionKey | 'all'>('home');
+  const [activeGroup, setActiveGroup] = useState<GroupKey>('home-mix');
 
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [previewItemId, setPreviewItemId] = useState<string | null>(null);
   const [darkMode, setDarkMode] = useState(false);
   const [spotlightDirection, setSpotlightDirection] = useState<SpotlightDirection>('top');
 
-  // Modals / Drawers
+  // Auth, Modals & Checkout
+  const [authUser, setAuthUser] = useState<AuthUser | null>(() => {
+    try {
+      const saved = window.localStorage.getItem(AUTH_STORAGE_KEY);
+      return saved ? (JSON.parse(saved) as AuthUser) : null;
+    } catch {
+      return null;
+    }
+  });
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [authInitialMode, setAuthInitialMode] = useState<'login' | 'signup'>('login');
   const [catalogOpen, setCatalogOpen] = useState(false);
+  const [catalogSession, setCatalogSession] = useState<SessionKey | 'all'>('all');
   const [bagOpen, setBagOpen] = useState(false);
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [bagLines, setBagLines] = useState<BagLine[]>([]);
 
@@ -59,7 +77,13 @@ export function App() {
   // Category pills scoped cleanly to current session (no extra Loop or Shuffle buttons)
   const visibleCollections = useMemo(() => {
     if (activeSession === 'all') {
-      return COLLECTIONS.filter((c) => c.key === 'women-all' || c.key === 'men-all' || c.key === 'random-mix');
+      return COLLECTIONS.filter(
+        (c) =>
+          c.key === 'women-all' ||
+          c.key === 'men-all' ||
+          c.key === 'kids-all' ||
+          c.key === 'random-mix'
+      );
     }
     return COLLECTIONS.filter((c) => c.session === activeSession || c.key === 'random-mix');
   }, [activeSession]);
@@ -189,11 +213,31 @@ export function App() {
         setPreviewItemId(null);
         setCatalogOpen(false);
         setBagOpen(false);
+        setCheckoutOpen(false);
+        setAuthModalOpen(false);
         setMobileMenuOpen(false);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  const handleAuthSuccess = useCallback((u: AuthUser) => {
+    setAuthUser(u);
+    try {
+      window.localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(u));
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  const handleLogout = useCallback(() => {
+    setAuthUser(null);
+    try {
+      window.localStorage.removeItem(AUTH_STORAGE_KEY);
+    } catch {
+      // ignore storage errors
+    }
   }, []);
 
   const totalBagCount = bagLines.reduce((sum, l) => sum + l.qty, 0);
@@ -213,12 +257,12 @@ export function App() {
           : undefined
       }
     >
-      {/* Top Navigation Bar with Women & Men Sessions & Dark Mode Toggle */}
-      <header className="relative z-40 w-full max-w-7xl mx-auto px-4 sm:px-8 pt-4 sm:pt-6 pb-2 flex items-center justify-between">
+      {/* Top Navigation Bar with Home, Women, Men, Kids, Auth & Dark Mode Toggle */}
+      <header className="relative z-40 w-full max-w-7xl mx-auto px-4 sm:px-8 pt-4 sm:pt-6 pb-2 flex items-center justify-between gap-2">
         <button
           type="button"
-          onClick={() => handleSessionChange('women')}
-          className="flex items-center gap-2 text-left cursor-pointer"
+          onClick={() => handleSessionChange('home')}
+          className="flex items-center gap-2 text-left cursor-pointer shrink-0"
         >
           <span className="font-serif italic text-xl sm:text-2xl tracking-[-0.02em]">
             FashionView
@@ -227,20 +271,21 @@ export function App() {
 
         {/* Centered Desktop Session Navigation */}
         <nav
-          className={`hidden md:flex items-center gap-7 text-[13px] font-normal ${
+          className={`hidden md:flex items-center gap-5 lg:gap-7 text-[13px] font-normal ${
             darkMode ? 'text-zinc-300' : 'text-neutral-700'
           }`}
         >
           <button
             type="button"
-            onClick={() => {
-              setPreviewItemId(null);
-              setHoveredId(null);
-              setCatalogOpen(false);
-              handleSessionChange('women');
-            }}
+            onClick={() => handleSessionChange('home')}
             className={`transition cursor-pointer ${
-              darkMode ? 'hover:text-white' : 'hover:text-[#111111]'
+              activeSession === 'home'
+                ? darkMode
+                  ? 'text-white font-semibold underline underline-offset-4'
+                  : 'text-[#111111] font-semibold underline underline-offset-4'
+                : darkMode
+                ? 'hover:text-white'
+                : 'hover:text-[#111111]'
             }`}
           >
             Home
@@ -277,7 +322,25 @@ export function App() {
           </button>
           <button
             type="button"
-            onClick={() => setCatalogOpen(true)}
+            onClick={() => handleSessionChange('kids')}
+            className={`transition cursor-pointer ${
+              activeSession === 'kids' && activeGroup !== 'random-mix'
+                ? darkMode
+                  ? 'text-white font-semibold underline underline-offset-4'
+                  : 'text-[#111111] font-semibold underline underline-offset-4'
+                : darkMode
+                ? 'hover:text-white'
+                : 'hover:text-[#111111]'
+            }`}
+          >
+            Kids
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setCatalogSession(activeSession);
+              setCatalogOpen(true);
+            }}
             className={`transition cursor-pointer ${
               darkMode ? 'hover:text-white' : 'hover:text-[#111111]'
             }`}
@@ -301,8 +364,8 @@ export function App() {
           </button>
         </nav>
 
-        {/* Right Controls: Spotlight Direction Selector (in Dark Mode) + Theme Toggle + Responsive Bag Button */}
-        <div className="flex items-center gap-2 sm:gap-2.5">
+        {/* Right Controls: Spotlight Direction + Login / Sign Up + Theme + Responsive Bag */}
+        <div className="flex items-center gap-1.5 sm:gap-2">
           {darkMode && (
             <div className="inline-flex items-center bg-zinc-800 border border-white/15 rounded-full p-0.5 text-[11px]">
               <button
@@ -316,7 +379,7 @@ export function App() {
                 title="Spotlight beam from hanging rod downward"
               >
                 <ArrowDown className="w-3 h-3" />
-                <span className="hidden sm:inline">Top Beam</span>
+                <span className="hidden lg:inline">Top Beam</span>
               </button>
               <button
                 type="button"
@@ -329,7 +392,65 @@ export function App() {
                 title="Uplight beam from floor upward"
               >
                 <ArrowUp className="w-3 h-3" />
-                <span className="hidden sm:inline">Floor Uplight</span>
+                <span className="hidden lg:inline">Floor Uplight</span>
+              </button>
+            </div>
+          )}
+
+          {authUser ? (
+            <div className="hidden sm:flex items-center gap-1.5">
+              <span
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-medium ${
+                  darkMode
+                    ? 'bg-zinc-800 border-white/15 text-zinc-100'
+                    : 'bg-white/80 border-black/10 text-[#111111]'
+                }`}
+              >
+                <UserIcon className="w-3.5 h-3.5 text-red-500" />
+                <span className="max-w-[90px] truncate">{authUser.name.split(' ')[0]}</span>
+              </span>
+              <button
+                type="button"
+                onClick={handleLogout}
+                title="Log out"
+                className={`w-8 h-8 rounded-full border flex items-center justify-center transition cursor-pointer ${
+                  darkMode
+                    ? 'bg-zinc-800 hover:bg-zinc-700 border-white/15 text-zinc-300'
+                    : 'bg-white/80 hover:bg-white border-black/10 text-neutral-600'
+                }`}
+              >
+                <LogOut className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          ) : (
+            <div className="hidden sm:flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthInitialMode('login');
+                  setAuthModalOpen(true);
+                }}
+                className={`px-3 py-1.5 rounded-full border text-xs font-medium transition cursor-pointer ${
+                  darkMode
+                    ? 'bg-zinc-800 hover:bg-zinc-700 border-white/15 text-zinc-100'
+                    : 'bg-white/80 hover:bg-white border-black/10 text-[#111111]'
+                }`}
+              >
+                Log In
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthInitialMode('signup');
+                  setAuthModalOpen(true);
+                }}
+                className={`px-3 py-1.5 rounded-full text-xs font-medium transition cursor-pointer ${
+                  darkMode
+                    ? 'bg-white text-[#111111] hover:bg-neutral-200'
+                    : 'bg-[#111111] text-white hover:bg-neutral-800'
+                }`}
+              >
+                Sign Up
               </button>
             </div>
           )}
@@ -403,7 +524,7 @@ export function App() {
                 : 'bg-white/95 border-black/10 text-[#111111]'
             }`}
           >
-            {(['women', 'men'] as SessionKey[]).map((sess) => (
+            {(['home', 'women', 'men', 'kids'] as SessionKey[]).map((sess) => (
               <button
                 key={sess}
                 type="button"
@@ -427,6 +548,7 @@ export function App() {
             <button
               type="button"
               onClick={() => {
+                setCatalogSession(activeSession);
                 setCatalogOpen(true);
                 setMobileMenuOpen(false);
               }}
@@ -448,11 +570,50 @@ export function App() {
             >
               Random Mix
             </button>
+            {authUser ? (
+              <button
+                type="button"
+                onClick={() => {
+                  handleLogout();
+                  setMobileMenuOpen(false);
+                }}
+                className="px-3 py-1.5 rounded-lg text-xs font-medium bg-red-600/15 text-red-500"
+              >
+                Log Out ({authUser.name.split(' ')[0]})
+              </button>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthInitialMode('login');
+                    setAuthModalOpen(true);
+                    setMobileMenuOpen(false);
+                  }}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-medium ${
+                    darkMode ? 'bg-white/10' : 'bg-black/5'
+                  }`}
+                >
+                  Log In
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthInitialMode('signup');
+                    setAuthModalOpen(true);
+                    setMobileMenuOpen(false);
+                  }}
+                  className="px-3 py-1.5 rounded-lg text-xs font-medium bg-red-700 text-white"
+                >
+                  Sign Up
+                </button>
+              </>
+            )}
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* Main Interactive Rail Hero Stage */}
+      {/* Main Content: 2.5D Interactive Hanging Rail across Home, Women, Men, Kids & Random Mix */}
       <main className="flex-1 flex flex-col justify-center pt-2 sm:pt-3 pb-4">
         <div className="w-full px-4 text-center">
           <AnimatePresence mode="wait">
@@ -498,7 +659,7 @@ export function App() {
           </div>
         </div>
 
-        {/* 2.5D Curved Infinite-Scroll Clothing Rail */}
+        {/* 2.5D Curved Infinite-Scroll Clothing Rail (Home includes Limited / In-Stock / Offer hang-tags!) */}
         <section className="mt-4 sm:mt-6 w-full" aria-label="Interactive clothing rail">
           <ClothingRail
             items={railItems}
@@ -509,6 +670,7 @@ export function App() {
             spotlightAngle="front"
             darkMode={darkMode}
             spotlightDirection={spotlightDirection}
+            showHomeBadges={activeSession === 'home'}
             onHoverChange={setHoveredId}
             onSpotlightToggle={handleGarmentSelect}
             onClearSpotlight={() => setPreviewItemId(null)}
@@ -520,11 +682,14 @@ export function App() {
           collection={activeCollection}
           hoveredItem={hoveredItem}
           darkMode={darkMode}
-          onOpenCatalog={() => setCatalogOpen(true)}
+          onOpenCatalog={() => {
+            setCatalogSession(activeSession);
+            setCatalogOpen(true);
+          }}
         />
       </main>
 
-      {/* Full-Screen Hanger-Free 360° & Color-Fill Product Preview Modal */}
+      {/* Full-Screen 360° & Color-Fill Product Preview Modal */}
       <ProductPreviewModal
         item={previewItem}
         itemIndex={previewIndex}
@@ -540,7 +705,7 @@ export function App() {
       {/* Catalog Modal */}
       <CatalogModal
         open={catalogOpen}
-        initialSession={activeSession}
+        initialSession={catalogSession}
         darkMode={darkMode}
         onClose={() => setCatalogOpen(false)}
         onSelectOnRail={handleSelectFromCatalog}
@@ -554,6 +719,26 @@ export function App() {
         onClose={() => setBagOpen(false)}
         onRemove={handleRemoveFromBag}
         onClear={() => setBagLines([])}
+        onProceedToCheckout={() => setCheckoutOpen(true)}
+      />
+
+      {/* Authentication Modal (Sign Up & Log In) */}
+      <AuthModal
+        open={authModalOpen}
+        initialMode={authInitialMode}
+        darkMode={darkMode}
+        onClose={() => setAuthModalOpen(false)}
+        onAuthSuccess={handleAuthSuccess}
+      />
+
+      {/* Checkout Modal with Address, Map Location GPS & UPI/Card/COD */}
+      <CheckoutModal
+        open={checkoutOpen}
+        lines={bagLines}
+        darkMode={darkMode}
+        user={authUser}
+        onClose={() => setCheckoutOpen(false)}
+        onOrderComplete={() => setBagLines([])}
       />
 
       {/* Flying Garment-to-Bag Animation Layer */}
