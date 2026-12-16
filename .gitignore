@@ -15,6 +15,9 @@ dist-ssr/
 scripts/
 raw-assets/
 
+# Local Vercel CLI folder
+.vercel
+
 # Logs & OS files
 *.log
 npm-debug.log*
